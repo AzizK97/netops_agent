@@ -1,4 +1,3 @@
-
 import argparse
 import subprocess
 
@@ -37,3 +36,4 @@ if __name__ == "__main__":
     if args.node:
         nr = nr.filter(name=args.node)
     print_result(nr.run(task=push, apply=args.apply))
+
