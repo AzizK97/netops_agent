@@ -4,3 +4,5 @@ __pycache__/
 bin/
 logs/
 observability/alertmanager/secrets/
+eval/events.json
+audit/
