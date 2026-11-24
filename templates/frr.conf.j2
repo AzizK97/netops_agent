@@ -14,7 +14,6 @@ interface {{ gateway.interface }}
 {% endif %}
 router bgp {{ asn }}
  bgp router-id {{ loopback }}
- no bgp ebgp-requires-policy
 {% if role == "leaf"  %}
  bgp bestpath as-path multipath-relax
 {%  endif %}
