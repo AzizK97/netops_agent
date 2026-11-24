@@ -12,7 +12,7 @@ FRR_EXP_VER  := 1.12.0
 NODE_EXP_VER := 1.12.1
 
 .DEFAULT_GOAL := help
-.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets logdirs
+.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs
 
 help:
 	@echo "make deploy         deploy the lab"
