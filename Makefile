@@ -5,6 +5,12 @@ PREFIX := clab-$(LAB)
 NODE   ?= leaf1
 OBS_COMPOSE := observability/compose.yml
 
+NETOPS  := uv run netops
+VARIANT ?= A1
+PEER    ?= eth1
+MODE    ?= manual
+RUNS    ?= 5
+
 SPINES := spine1 spine2
 LEAVES := leaf1 leaf2 leaf3 leaf4
 
@@ -12,7 +18,7 @@ FRR_EXP_VER  := 1.12.0
 NODE_EXP_VER := 1.12.1
 
 .DEFAULT_GOAL := help
-.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs
+.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs fault-bgp fault-blind fault-clear mark unit
 
 help:
 	@echo "make deploy         deploy the lab"
@@ -37,6 +43,9 @@ help:
 	@echo "make obs-up         bring the observability up"
 	@echo "make obs-down       bring the observability  down"
 	@echo "make logdirs        creates the log directories for the FRR routers"
+	@echo "make fault-bgp VARIANT=A1|A2|B NODE=leafX PEER=eth1  inject a BGP fault"
+	@echo "make fault-blind    random fault, target hidden"
+	@echo "make fault-clear    clear the last open fault"
 
 deploy: exporters logdirs
 	$(CLAB) deploy -t $(TOPO)
@@ -118,3 +127,18 @@ obs-down:
 logdirs:
 	mkdir -p $(addprefix logs/,$(SPINES) $(LEAVES))
 	chmod 777 logs/*        # FRR runs as uid 100 inside the container (lab only)
+
+fault-bgp: 
+	$(NETOPS) fault inject --variant $(VARIANT) --node $(NODE) --peer $(PEER) --mode $(MODE)
+
+fault-blind:
+	$(NETOPS) fault inject --blind $(if $(filter command line, $(origin VARIANT)), --variant $(VARIANT))
+
+fault-clear:
+	$(NETOPS) fault clear
+
+mark:
+	$(NETOPS) mark $(EVENT)
+
+unit:
+	uv run pytest -q 

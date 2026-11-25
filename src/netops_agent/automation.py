@@ -1,0 +1,39 @@
+"""Nornir tasks: inventory + template -> configs/, and frr-reload on the routers."""
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from nornir.core.task import AggregatedResult, Result, Task
+
+from .config import ROOT
+from .device import DeviceError, run
+from .drift import RELOAD
+from .inventory import check_node, nornir
+
+env = Environment(loader=FileSystemLoader(ROOT / "templates"), trim_blocks=True,
+                  lstrip_blocks=True, keep_trailing_newline=True, undefined=StrictUndefined)
+
+
+def _render(task: Task) -> Result:
+    text = env.get_template("frr.conf.j2").render(name=task.host.name, **dict(task.host.items()))
+    path = ROOT / "configs" / f"{task.host.name}.conf"
+    path.write_text(text)
+    return Result(host=task.host, result=f"{path.relative_to(ROOT)} written")
+
+
+def _reload(task: Task, apply: bool) -> Result:
+    mode = "--reload" if apply else "--test"
+    try:
+        out = run(task.host.name, ["python3", RELOAD, mode, "/etc/frr/frr.conf"], timeout=90)
+        return Result(host=task.host, result=out, changed=apply)
+    except DeviceError as e:
+        return Result(host=task.host, result=str(e), failed=True)
+
+
+def _target(node: str | None):
+    return nornir().filter(name=check_node(node)) if node else nornir()
+
+
+def render(node: str | None = None) -> AggregatedResult:
+    return _target(node).run(task=_render, on_failed=True)
+
+
+def reload(node: str | None = None, apply: bool = False) -> AggregatedResult:
+    return _target(node).run(task=_reload, apply=apply, on_failed=True)

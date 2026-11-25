@@ -1,0 +1,75 @@
+"""Scenario 01 fault injection. T0 is written to eval/events.jsonl right before the change."""
+import random
+
+from .automation import reload
+from .device import run, vtysh
+from .drift import diff_intended
+from .events import log_event, read_events
+from .inventory import check_port, routers
+
+VARIANTS = {"A1": "neighbor statement removed",
+            "A2": "wrong remote-as",
+            "B": "TCP/179 dropped by ip6tables"}
+WRONG_AS = 65099
+
+
+def _b_rules(peer: str) -> list[list[str]]:
+    return [["INPUT", "-i", peer, "-p", "tcp", "--dport", "179", "-j", "DROP"],
+            ["INPUT", "-i", peer, "-p", "tcp", "--sport", "179", "-j", "DROP"]]
+
+
+def _check(variant: str, node: str, peer: str) -> None:
+    if variant not in VARIANTS:
+        raise ValueError(f"unknown variant {variant!r} ({', '.join(VARIANTS)})")
+    check_port(node, peer)
+    if routers()[node]["role"] != "leaf":
+        raise ValueError("inject on leaves only: the alert then fires on a spine")
+
+
+def pick_random(variant: str | None = None) -> tuple[str, str, str]:
+    leaf = random.choice([n for n, d in routers().items() if d["role"] == "leaf"])
+    return (variant or random.choice(list(VARIANTS)), leaf,
+            random.choice(routers()[leaf]["fabric_ports"]))
+
+
+def inject(variant: str, node: str, peer: str = "eth1", mode: str = "manual") -> dict:
+    _check(variant, node, peer)
+    drift = diff_intended(node)
+    if not drift.clean:
+        raise RuntimeError(f"{node} already differs from Git, clear it first:\n"
+                           + "\n".join(drift.changes))
+    asn = routers()[node]["asn"]
+    event = log_event("fault_injected", scenario="bgp", variant=variant,
+                      node=node, peer=peer, mode=mode)
+    if variant == "A1":
+        vtysh(node, "configure terminal", f"router bgp {asn}", f"no neighbor {peer}")
+    elif variant == "A2":
+        vtysh(node, "configure terminal", f"router bgp {asn}",
+              f"neighbor {peer} interface remote-as {WRONG_AS}")
+    else:
+        for rule in _b_rules(peer):
+            run(node, ["ip6tables", "-I", *rule])
+    return event
+
+
+def clear(variant: str, node: str, peer: str = "eth1") -> dict:
+    _check(variant, node, peer)
+    if variant == "B":
+        for rule in _b_rules(peer):
+            run(node, ["ip6tables", "-D", *rule], check=False)  # already gone is fine
+    else:
+        result = reload(node, apply=True)
+        if result.failed:
+            raise RuntimeError(result[node].result)
+    return log_event("fault_cleared", scenario="bgp", variant=variant, node=node, peer=peer)
+
+
+def last_open_fault() -> dict | None:
+    open_ = None
+    for e in read_events():
+        if e["event"] == "fault_injected":
+            open_ = e
+        elif e["event"] == "fault_cleared" and open_ and \
+                (e["node"], e["peer"]) == (open_["node"], open_["peer"]):
+            open_ = None
+    return open_
