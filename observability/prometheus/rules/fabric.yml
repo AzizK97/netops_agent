@@ -11,7 +11,9 @@ groups:
           description: "frr_bgp_peer_state is {{ $value }} (1 = Established). Hold time is 9s, so this has been down for at least 15s."
 
       - alert: BGPSessionMissing
-        expr: max_over_time(frr_bgp_peer_state[1h]) unless frr_bgp_peer_state
+        expr: |
+          max by (node,peer) (max_over_time(frr_bgp_peer_state[1h]))
+            unless on (node, peer) frr_bgp_peer_state
         for: 30s
         labels:
           severity: warning

@@ -10,6 +10,6 @@ PROM_URL = os.getenv("PROM_URL", "http://localhost:9090")
 LOKI_URL = os.getenv("LOKI_URL", "http://localhost:3100")
 AM_URL = os.getenv("AM_URL", "http://localhost:9093")
 
-EVENTS = ROOT / "eval" / "events.json"
-AUDIT = ROOT / "audit" / "incidents.json"
+EVENTS = ROOT / "eval" / "events.jsonl"
+AUDIT = ROOT / "audit" / "incidents.jsonl"
 
