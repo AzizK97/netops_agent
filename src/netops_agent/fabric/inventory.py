@@ -1,7 +1,7 @@
 from functools import cache
 import yaml
 from nornir import InitNornir
-from .config import NORNIR_CONFIG, TOPOLOGY
+from netops_agent.config import NORNIR_CONFIG, TOPOLOGY
 
 class UnknownNode(ValueError): pass
 

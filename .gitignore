@@ -1,8 +1,8 @@
-clab-data_center/
 .venv/
 __pycache__/
-bin/
-logs/
+lab/bin/
+lab/logs/
+lab/clab-data_center/
+var/
 observability/alertmanager/secrets/
-eval/events.jsonl
-audit/
+.pytest_cache/

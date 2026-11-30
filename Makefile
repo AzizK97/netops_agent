@@ -1,6 +1,9 @@
 CLAB   ?= clab
 LAB    := data_center
-TOPO   := dc_lab.clab.yml
+LABDIR := lab
+TOPO   := $(LABDIR)/topology.clab.yml
+BIN    := $(LABDIR)/bin
+LOGS   := $(LABDIR)/logs
 PREFIX := clab-$(LAB)
 NODE   ?= leaf1
 OBS_COMPOSE := observability/compose.yml
@@ -24,7 +27,7 @@ help:
 	@echo "make deploy         deploy the lab"
 	@echo "make destroy        destroy the lab"
 	@echo "make redeploy       deploy --reconfigure"
-	@echo "make test           run scripts/reachability.sh"
+	@echo "make test           run lab/reachability.sh"
 	@echo "make all            redeploy + test"
 	@echo "make inspect        show nodes and IPs"
 	@echo "make graph          open the topology graph"
@@ -38,7 +41,7 @@ help:
 	@echo "make render         render configs/ from inventory + templates"
 	@echo "make diff           render + show diff against running config"
 	@echo "make push           render + apply to the routers"
-	@echo "make exporters      download exporter binaries into bin/"
+	@echo "make exporters      download exporter binaries into lab/bin/"
 	@echo "make targets        generate the targets for Prometheus"
 	@echo "make obs-up         bring the observability up"
 	@echo "make obs-down       bring the observability  down"
@@ -57,7 +60,7 @@ redeploy: exporters logdirs
 	$(CLAB) deploy -t $(TOPO) --reconfigure
 
 test:
-	./scripts/reachability.sh
+	./$(LABDIR)/reachability.sh
 
 all: redeploy test
 
@@ -95,28 +98,28 @@ clean:
 	$(CLAB) destroy -t $(TOPO) --cleanup
 
 render: targets
-	uv run python render.py
+	$(NETOPS) render
 
 diff: render
-	uv run python push.py
+	$(NETOPS) push $(if $(filter command line,$(origin NODE)),--node $(NODE))
 
 push: render
-	uv run python push.py --apply
-
-exporters: bin/frr_exporter bin/node_exporter
-
-bin/frr_exporter:
-	mkdir -p bin
-	curl -sL https://github.com/tynany/frr_exporter/releases/download/v$(FRR_EXP_VER)/frr_exporter-$(FRR_EXP_VER).linux-amd64.tar.gz \
-	  | tar xz -C bin --strip-components=1 frr_exporter-$(FRR_EXP_VER).linux-amd64/frr_exporter
-
-bin/node_exporter:
-	mkdir -p bin
-	curl -sL https://github.com/prometheus/node_exporter/releases/download/v$(NODE_EXP_VER)/node_exporter-$(NODE_EXP_VER).linux-amd64.tar.gz \
-	  | tar xz -C bin --strip-components=1 node_exporter-$(NODE_EXP_VER).linux-amd64/node_exporter
+	$(NETOPS) push --apply $(if $(filter command line,$(origin NODE)),--node $(NODE))
 
 targets:
-	uv run python render_targets.py
+	$(NETOPS) targets
+
+exporters: $(BIN)/frr_exporter $(BIN)/node_exporter
+
+$(BIN)/frr_exporter:
+	mkdir -p $(BIN)
+	curl -sL https://github.com/tynany/frr_exporter/releases/download/v$(FRR_EXP_VER)/frr_exporter-$(FRR_EXP_VER).linux-amd64.tar.gz \
+	  | tar xz -C $(BIN) --strip-components=1 frr_exporter-$(FRR_EXP_VER).linux-amd64/frr_exporter
+
+$(BIN)/node_exporter:
+	mkdir -p $(BIN)
+	curl -sL https://github.com/prometheus/node_exporter/releases/download/v$(NODE_EXP_VER)/node_exporter-$(NODE_EXP_VER).linux-amd64.tar.gz \
+	  | tar xz -C $(BIN) --strip-components=1 node_exporter-$(NODE_EXP_VER).linux-amd64/node_exporter
 
 obs-up: targets
 	docker compose -f $(OBS_COMPOSE) up -d
@@ -125,8 +128,8 @@ obs-down:
 	docker compose -f $(OBS_COMPOSE) down
 
 logdirs:
-	mkdir -p $(addprefix logs/,$(SPINES) $(LEAVES))
-	chmod 777 logs/*        # FRR runs as uid 100 inside the container (lab only)
+	mkdir -p $(addprefix $(LOGS)/,$(SPINES) $(LEAVES))
+	chmod 777 $(LOGS)/*
 
 fault-bgp: 
 	$(NETOPS) fault inject --variant $(VARIANT) --node $(NODE) --peer $(PEER) --mode $(MODE)
