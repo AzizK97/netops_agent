@@ -1,4 +1,4 @@
-from netops_agent.drift import parse
+from netops_agent.fabric.drift import parse
 
 HEALTHY = """
 Lines To Delete

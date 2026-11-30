@@ -2,7 +2,7 @@
 import hashlib
 from dataclasses import dataclass, field
 
-from .device import run
+from netops_agent.fabric.device import run
 
 RELOAD = "/usr/lib/frr/frr-reload.py"
 # frr-reload quirks on a healthy FRR 10.7 router (verified 2026-11-13)

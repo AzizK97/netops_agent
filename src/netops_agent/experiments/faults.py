@@ -1,11 +1,11 @@
-"""Scenario 01 fault injection. T0 is written to eval/events.jsonl right before the change."""
+"""Scenario 01 fault injection. T0 is written to var/events.jsonl right before the change."""
 import random
 
-from .automation import reload
-from .device import run, vtysh
-from .drift import diff_intended
-from .events import log_event, read_events
-from .inventory import check_port, routers
+from netops_agent.fabric.automation import reload
+from netops_agent.fabric.device import run, vtysh
+from netops_agent.fabric.drift import diff_intended
+from netops_agent.events import log_event, read_events
+from netops_agent.fabric.inventory import check_port, routers
 
 VARIANTS = {"A1": "neighbor statement removed",
             "A2": "wrong remote-as",
@@ -23,7 +23,7 @@ def _check(variant: str, node: str, peer: str) -> None:
         raise ValueError(f"unknown variant {variant!r} ({', '.join(VARIANTS)})")
     check_port(node, peer)
     if routers()[node]["role"] != "leaf":
-        raise ValueError("inject on leaves only: the alert then fires on a spine")
+        raise ValueError("Inject on leaves only: the alert then fires on a spine")
 
 
 def pick_random(variant: str | None = None) -> tuple[str, str, str]:
@@ -50,7 +50,6 @@ def inject(variant: str, node: str, peer: str = "eth1", mode: str = "manual") ->
         for rule in _b_rules(peer):
             run(node, ["ip6tables", "-I", *rule])
     return event
-
 
 def clear(variant: str, node: str, peer: str = "eth1") -> dict:
     _check(variant, node, peer)

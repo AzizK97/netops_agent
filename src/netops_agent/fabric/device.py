@@ -1,7 +1,7 @@
 import subprocess
 
-from .config import LAB_PREFIX
-from .inventory import check_node
+from netops_agent.config import LAB_PREFIX
+from netops_agent.fabric.inventory import check_node
 
 
 class DeviceError(RuntimeError):

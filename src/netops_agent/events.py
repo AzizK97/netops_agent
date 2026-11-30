@@ -1,5 +1,5 @@
 import json, time
-from .config import AUDIT, EVENTS
+from netops_agent.config import AUDIT, EVENTS
 
 def _append(path, rec):
     path.parent.mkdir(parents=True, exist_ok=True)
