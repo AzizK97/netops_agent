@@ -8,10 +8,20 @@ def _append(path, rec):
     return rec
 
 def log_event(event, **fields):
-    return _append(EVENTS, {"ts": round(time.time(), 3), "event": event, **fields})
+    return _append(
+        EVENTS, 
+        {
+            "ts": round(time.time(), 3),
+            "event": event, **fields
+        })
 
 def audit(event, **fields):
-    return _append(AUDIT, {"ts": round(time.time(), 3), "event": event, **fields})
+    return _append(
+        AUDIT, 
+        {
+            "ts": round(time.time(), 3),
+            "event": event, **fields
+        })
 
 def read_events(path=EVENTS):
     return [json.loads(l) for l in path.read_text().splitlines() if l.strip()] if path.exists() else []

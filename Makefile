@@ -8,6 +8,10 @@ PREFIX := clab-$(LAB)
 NODE   ?= leaf1
 OBS_COMPOSE := observability/compose.yml
 
+comma := ,
+empty :=
+space := $(empty) $(empty)
+
 NETOPS  := uv run netops
 VARIANT ?= A1
 PEER    ?= eth1
@@ -16,12 +20,13 @@ RUNS    ?= 5
 
 SPINES := spine1 spine2
 LEAVES := leaf1 leaf2 leaf3 leaf4
+NODES  ?= $(SPINES) $(LEAVES)
 
 FRR_EXP_VER  := 1.12.0
 NODE_EXP_VER := 1.12.1
 
 .DEFAULT_GOAL := help
-.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs fault-bgp fault-blind fault-clear mark unit
+.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs fault-bgp fault-blind fault-clear mark unit watch verify timeline
 
 help:
 	@echo "make deploy         deploy the lab"
@@ -49,6 +54,11 @@ help:
 	@echo "make fault-bgp VARIANT=A1|A2|B NODE=leafX PEER=eth1  inject a BGP fault"
 	@echo "make fault-blind    random fault, target hidden"
 	@echo "make fault-clear    clear the last open fault"
+	@echo "make mark EVENT=diagnosed [NOTE=...]  log a manual timeline event"
+	@echo "make unit           run the pytest suite"
+	@echo "make watch          log alert_fired / alert_resolved from Alertmanager"
+	@echo "make verify NODES=leaf2,spine1  check BGP, alerts, drift, reachability"
+	@echo "make timeline       MTTD / MTTR per run"
 
 deploy: exporters logdirs
 	$(CLAB) deploy -t $(TOPO)
@@ -62,7 +72,7 @@ redeploy: exporters logdirs
 test:
 	./$(LABDIR)/reachability.sh
 
-all: redeploy test
+all: redeploy test obs-up
 
 inspect:
 	$(CLAB) inspect -t $(TOPO)
@@ -122,7 +132,7 @@ $(BIN)/node_exporter:
 	  | tar xz -C $(BIN) --strip-components=1 node_exporter-$(NODE_EXP_VER).linux-amd64/node_exporter
 
 obs-up: targets
-	docker compose -f $(OBS_COMPOSE) up -d
+	docker compose -f $(OBS_COMPOSE) up -d --force-recreate
 
 obs-down:
 	docker compose -f $(OBS_COMPOSE) down
@@ -131,17 +141,27 @@ logdirs:
 	mkdir -p $(addprefix $(LOGS)/,$(SPINES) $(LEAVES))
 	chmod 777 $(LOGS)/*
 
-fault-bgp: 
+fault-bgp:
+	$(if $(filter command line,$(origin NODE)),,$(error NODE=leafX is required, e.g. make fault-bgp VARIANT=A1 NODE=leaf2))
 	$(NETOPS) fault inject --variant $(VARIANT) --node $(NODE) --peer $(PEER) --mode $(MODE)
 
 fault-blind:
-	$(NETOPS) fault inject --blind $(if $(filter command line, $(origin VARIANT)), --variant $(VARIANT))
+	$(NETOPS) fault inject --blind $(if $(filter command line, $(origin VARIANT)), --variant $(VARIANT)) --mode $(MODE)
 
 fault-clear:
 	$(NETOPS) fault clear
 
 mark:
-	$(NETOPS) mark $(EVENT)
+	$(NETOPS) mark $(EVENT) $(if $(NOTE),--note "$(NOTE)")
 
 unit:
-	uv run pytest -q 
+	uv run pytest -q
+
+watch:
+	$(NETOPS) watch
+
+verify:
+	$(NETOPS) verify --nodes $(subst $(space),$(comma),$(strip $(NODES)))
+
+timeline:
+	$(NETOPS) timeline

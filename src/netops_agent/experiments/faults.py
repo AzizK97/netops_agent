@@ -34,6 +34,10 @@ def pick_random(variant: str | None = None) -> tuple[str, str, str]:
 
 def inject(variant: str, node: str, peer: str = "eth1", mode: str = "manual") -> dict:
     _check(variant, node, peer)
+    if (still := open_faults()):
+        f = still[0]
+        raise RuntimeError(f"{f['variant']} is still open on {f['node']} {f['peer']}, "
+                           "run make fault-clear first")
     drift = diff_intended(node)
     if not drift.clean:
         raise RuntimeError(f"{node} already differs from Git, clear it first:\n"
@@ -63,12 +67,12 @@ def clear(variant: str, node: str, peer: str = "eth1") -> dict:
     return log_event("fault_cleared", scenario="bgp", variant=variant, node=node, peer=peer)
 
 
-def last_open_fault() -> dict | None:
-    open_ = None
+def open_faults() -> list[dict]:
+    open_: dict[tuple, dict] = {}
     for e in read_events():
+        key = (e.get("node"), e.get("peer"))
         if e["event"] == "fault_injected":
-            open_ = e
-        elif e["event"] == "fault_cleared" and open_ and \
-                (e["node"], e["peer"]) == (open_["node"], open_["peer"]):
-            open_ = None
-    return open_
+            open_[key] = e
+        elif e["event"] == "fault_cleared":
+            open_.pop(key, None)      # None: a manual clear with no matching inject is fine
+    return list(open_.values())
