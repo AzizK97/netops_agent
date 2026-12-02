@@ -28,3 +28,6 @@ dev = [
     "pytest>=9.2.0",
 ]
 
+[tool.pytest.ini_options]
+markers = ["lab: needs the running containerlab lab and observability stack"]
+
