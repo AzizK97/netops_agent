@@ -145,7 +145,7 @@ Notes:
 
 ```bash
 # 1. Clone and enter the repo
-git clone <repo-url> netops_agent && cd netops_agent
+git clone https://github.com/AzizK97/netops_agent.git netops_agent && cd netops_agent
 
 # 2. Install the Python package and its dependencies (creates .venv/)
 uv sync
