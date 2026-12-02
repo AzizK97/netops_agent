@@ -44,12 +44,13 @@ def main() -> None:
                     e = faults.inject(a.variant, a.node, a.peer, a.mode)
                     print(f"[fault] {a.node}: {faults.VARIANTS[a.variant]} on {a.peer}  T0={e['ts']}")
             else:
-                f_ = faults.last_open_fault() if not a.node else \
-                    {"variant": a.variant, "node": a.node, "peer": a.peer}
-                if not f_:
+                targets = ([{"variant": a.variant, "node": a.node, "peer": a.peer}]
+                           if a.node else faults.open_faults())
+                if not targets:
                     raise SystemExit("no open fault in var/events.jsonl")
-                faults.clear(f_["variant"], f_["node"], f_["peer"])
-                print(f"[fault] cleared {f_['variant']} on {f_['node']} {f_['peer']}")
+                for f_ in targets:
+                    faults.clear(f_["variant"], f_["node"], f_["peer"])
+                    print(f"[fault] cleared {f_['variant']} on {f_['node']} {f_['peer']}")
         case "mark":
             from netops_agent.events import log_event
             print(log_event(a.event, note=a.note))
