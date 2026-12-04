@@ -15,7 +15,7 @@ def loki_query(logql: str, minutes: int = 15, limit: int = 30) -> list[tuple[int
     r.raise_for_status()
     rows = [(int(ts), s["stream"], line)
             for s in r.json()["data"]["result"] for ts, line in s["values"]]
-    return sorted(rows)
+    return sorted(rows, key=lambda r: r[0])   # oldest first; dicts are not comparable
 
 def active_alerts() -> list[dict]:
     r = httpx.get(f"{AM_URL}/api/v2/alerts", params={"active": "true"}, timeout=10)

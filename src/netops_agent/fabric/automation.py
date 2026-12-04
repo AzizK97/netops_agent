@@ -36,3 +36,17 @@ def render(node: str | None = None) -> AggregatedResult:
 def reload(node: str | None = None, apply: bool = False) -> AggregatedResult:
     return _target(node).run(task=_reload, apply=apply, on_failed=True)
 
+
+
+def converge(node: str, max_passes: int = 2) -> tuple[bool, int, str]:
+    """frr-reload until the diff is clean. FRR 10.7 quirk (verified 2026-12-04): re-adding a
+    deleted neighbor makes the first pass also execute 'bgp deterministic-med', which is not in
+    the template, so a second pass is needed. Returns (clean, passes used, last error)."""
+    from netops_agent.fabric.drift import diff_intended
+    for n in range(1, max_passes + 1):
+        result = reload(node, apply=True)
+        if result.failed:
+            return False, n, str(result[node].result)[:300]
+        if diff_intended(node).clean:
+            return True, n, ""
+    return False, max_passes, "diff still not clean after reload"
