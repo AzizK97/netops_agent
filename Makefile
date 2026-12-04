@@ -63,7 +63,7 @@ help:
 deploy: exporters logdirs
 	$(CLAB) deploy -t $(TOPO)
 
-destroy:
+destroy: obs-down
 	$(CLAB) destroy -t $(TOPO)
 
 redeploy: exporters logdirs
