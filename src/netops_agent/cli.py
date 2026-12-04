@@ -30,6 +30,23 @@ def main() -> None:
     ps.add_argument("--apply", action="store_true")
     ps.add_argument("--node", help="limit to one router")
     sub.add_parser("targets", help="write Prometheus targets from the inventory")
+    rb = sub.add_parser("runbook", help="deterministic script mode on the firing fabric alerts")
+    rb.add_argument("--auto-approve", action="store_true")
+    ag = sub.add_parser("agent", help="LangGraph agent: run on firing alerts, or approve/reject")
+    ag.add_argument("action", choices=["run", "approve", "reject"])
+    ag.add_argument("incident", nargs="?")
+    ag.add_argument("--auto-approve", action="store_true")
+    ag.add_argument("--reason", default="")
+    e = sub.add_parser("eval", help="inject -> wait for alert -> mode -> clear, RUNS times")
+    e.add_argument("--variant", required=True)
+    e.add_argument("--mode", choices=["script", "agent"], required=True)
+    e.add_argument("--runs", type=int, default=5)
+    e.add_argument("--node")
+    e.add_argument("--peer")
+    b = sub.add_parser("bench", help="offline LLM benchmark on tests/fixtures")
+    b.add_argument("--model")
+    b.add_argument("--url")
+    b.add_argument("-k", type=int, default=3)
 
     a = p.parse_args()
     match a.cmd:
@@ -74,6 +91,27 @@ def main() -> None:
             print_result(r)
             if r.failed:
                 raise SystemExit(1)
+        case "runbook":
+            from netops_agent.incident.runbook import run
+            run(auto_approve=a.auto_approve)
+        case "agent":
+            from netops_agent.agent import run as agent
+            if a.action == "run":
+                agent.run(auto_approve=a.auto_approve)
+            else:
+                if not a.incident:
+                    raise SystemExit("usage: netops agent approve|reject INC")
+                agent.resume(a.incident, "approve" if a.action == "approve" else "reject", a.reason)
+        case "eval":
+            from netops_agent.experiments import evalrun
+            if a.node:
+                evalrun.run_once(a.variant, a.mode, a.node, a.peer)
+            else:
+                evalrun.run(a.variant, a.mode, a.runs)
+        case "bench":
+            from netops_agent.config import LLM_MODEL, LLM_URL
+            from netops_agent.experiments.bench import bench
+            bench(a.model or LLM_MODEL, a.url or LLM_URL, a.k)
         case "targets":
             from netops_agent.fabric.targets import render_targets
             for p in render_targets():

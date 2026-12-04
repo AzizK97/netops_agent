@@ -10,6 +10,9 @@ requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
     "jinja2>=3.1.6",
+    "langchain-openai>=1.8.6",
+    "langgraph>=1.2.25",
+    "langgraph-checkpoint-sqlite>=3.1.3",
     "nornir>=3.6.0",
     "nornir-utils>=0.3.0",
     "pydantic>=2.14.4",
