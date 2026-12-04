@@ -1,0 +1,146 @@
+{
+  "scope": {
+    "alerts": [
+      "BGPSessionFlapping node=leaf1 peer=eth2 severity=warning",
+      "BGPSessionFlapping node=spine2 peer=eth1 severity=warning"
+    ],
+    "nodes": [
+      "leaf1",
+      "spine2"
+    ],
+    "links": [
+      [
+        [
+          "leaf1",
+          "eth2"
+        ],
+        [
+          "spine2",
+          "eth1"
+        ]
+      ]
+    ]
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_interface",
+      "args": {
+        "node": "leaf1",
+        "interface": "eth2"
+      },
+      "ok": true,
+      "summary": "leaf1 eth2: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1796402902.0960546
+    },
+    {
+      "id": "E2",
+      "tool": "get_interface",
+      "args": {
+        "node": "spine2",
+        "interface": "eth1"
+      },
+      "ok": true,
+      "summary": "spine2 eth1: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1796402902.131853
+    },
+    {
+      "id": "E3",
+      "tool": "diff_intended",
+      "args": {
+        "node": "leaf1"
+      },
+      "ok": true,
+      "summary": "leaf1: running config matches Git (no drift)",
+      "data": {
+        "clean": true,
+        "changes": []
+      },
+      "ts": 1796402902.2950597
+    },
+    {
+      "id": "E4",
+      "tool": "diff_intended",
+      "args": {
+        "node": "spine2"
+      },
+      "ok": true,
+      "summary": "spine2: running config matches Git (no drift)",
+      "data": {
+        "clean": true,
+        "changes": []
+      },
+      "ts": 1796402902.4564755
+    },
+    {
+      "id": "E5",
+      "tool": "get_packet_filters",
+      "args": {
+        "node": "leaf1"
+      },
+      "ok": true,
+      "summary": "leaf1: 2 INPUT filter rules, touching BGP (179): ip6tables -A INPUT -i eth2 -p tcp -m tcp --sport 179 -j DROP | ip6tables -A INPUT -i eth2 -p tcp -m tcp --dport 179 -j DROP",
+      "data": {
+        "rules": [
+          "ip6tables -A INPUT -i eth2 -p tcp -m tcp --sport 179 -j DROP",
+          "ip6tables -A INPUT -i eth2 -p tcp -m tcp --dport 179 -j DROP"
+        ],
+        "bgp_rules": [
+          "ip6tables -A INPUT -i eth2 -p tcp -m tcp --sport 179 -j DROP",
+          "ip6tables -A INPUT -i eth2 -p tcp -m tcp --dport 179 -j DROP"
+        ]
+      },
+      "ts": 1796402902.532882
+    },
+    {
+      "id": "E6",
+      "tool": "query_logs",
+      "args": {
+        "node": "leaf1",
+        "match": "NOTIFICATION",
+        "minutes": 15
+      },
+      "ok": true,
+      "summary": "4 NOTIFICATION log lines on leaf1 in the last 15 min",
+      "data": [
+        "2026/12/04 16:36:39.420 BGP: [HZN6M-XRM1G] %NOTIFICATION(Hard Reset): sent to neighbor eth2 6/3 (Cease/Peer De-configured) 0 bytes",
+        "2026/12/04 16:38:43.182 BGP: [HZN6M-XRM1G] %NOTIFICATION: sent to neighbor eth1 4/0 (Hold Timer Expired) 0 bytes",
+        "2026/12/04 16:39:35.938 BGP: [HZN6M-XRM1G] %NOTIFICATION: sent to neighbor eth2 4/0 (Hold Timer Expired) 0 bytes",
+        "2026/12/04 16:48:09.129 BGP: [HZN6M-XRM1G] %NOTIFICATION: sent to neighbor eth2 4/0 (Hold Timer Expired) 0 bytes"
+      ],
+      "ts": 1796402902.5426567
+    }
+  ],
+  "expected": {
+    "summary": "config is clean, BGP transport blocked on leaf1",
+    "evidence": [
+      "E5",
+      "E6",
+      "E3"
+    ],
+    "cause": "transport_blocked",
+    "node": "leaf1",
+    "peer": "eth2",
+    "confidence": 0.9
+  }
+}
