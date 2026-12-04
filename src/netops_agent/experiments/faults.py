@@ -1,7 +1,7 @@
 """Scenario 01 fault injection. T0 is written to var/events.jsonl right before the change."""
 import random
 
-from netops_agent.fabric.automation import reload
+from netops_agent.fabric.automation import converge
 from netops_agent.fabric.device import run, vtysh
 from netops_agent.fabric.drift import diff_intended
 from netops_agent.events import log_event, read_events
@@ -61,9 +61,9 @@ def clear(variant: str, node: str, peer: str = "eth1") -> dict:
         for rule in _b_rules(peer):
             run(node, ["ip6tables", "-D", *rule], check=False)  # already gone is fine
     else:
-        result = reload(node, apply=True)
-        if result.failed:
-            raise RuntimeError(result[node].result)
+        ok, _, err = converge(node)
+        if not ok:
+            raise RuntimeError(err)
     return log_event("fault_cleared", scenario="bgp", variant=variant, node=node, peer=peer)
 
 
