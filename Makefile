@@ -26,7 +26,7 @@ FRR_EXP_VER  := 1.12.0
 NODE_EXP_VER := 1.12.1
 
 .DEFAULT_GOAL := help
-.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs fault-bgp fault-blind fault-clear mark unit watch verify timeline
+.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs fault-bgp fault-blind fault-clear mark unit watch verify timeline runbook agent approve reject bench eval
 
 help:
 	@echo "make deploy         deploy the lab"
@@ -165,3 +165,21 @@ verify:
 
 timeline:
 	$(NETOPS) timeline
+
+runbook:        ## deterministic script mode on the firing alerts
+	$(NETOPS) runbook
+
+agent:          ## LangGraph agent on the firing alerts (stops at the approval box)
+	$(NETOPS) agent run
+
+approve:        ## make approve INC=inc-...
+	$(NETOPS) agent approve $(INC)
+
+reject:         ## make reject INC=inc-... REASON=...
+	$(NETOPS) agent reject $(INC) --reason "$(REASON)"
+
+bench:          ## make bench MODEL=qwen3:4b URL=http://localhost:8080/v1
+	$(NETOPS) bench $(if $(MODEL),--model $(MODEL)) $(if $(URL),--url $(URL)) -k 3
+
+eval:           ## make eval VARIANT=A1 MODE=script RUNS=5
+	$(NETOPS) eval --variant $(VARIANT) --mode $(MODE) --runs $(RUNS)
