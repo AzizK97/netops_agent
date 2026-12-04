@@ -19,10 +19,19 @@ def _bgp(nodes):
     return {"ok": not bad, "detail": bad}
 
 
+# Alerts about the PAST, not the current state: BGPSessionFlapping is resets(...[10m]) >= 3, so it
+# keeps firing for up to 10 min after a correct fix. Counting it made verify fail on healthy
+# sessions during the 2026-12-04 eval. Reported in the detail, but not a failure.
+LOOKBACK_ALERTS = {"BGPSessionFlapping"}
+
+
 def _alerts(nodes):
-    firing = [f"{a['labels'].get('alertname')}@{a['labels'].get('node')}"
-              for a in active_alerts() if a["labels"].get("node") in nodes]
-    return {"ok": not firing, "detail": firing}
+    scoped = [a for a in active_alerts() if a["labels"].get("node") in nodes]
+    firing = [f"{a['labels'].get('alertname')}@{a['labels'].get('node')}" for a in scoped
+              if a["labels"].get("alertname") not in LOOKBACK_ALERTS]
+    lookback = [f"{a['labels'].get('alertname')}@{a['labels'].get('node')} (look-back, ignored)"
+                for a in scoped if a["labels"].get("alertname") in LOOKBACK_ALERTS]
+    return {"ok": not firing, "detail": firing + lookback}
 
 
 def _drift(nodes):

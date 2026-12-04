@@ -30,11 +30,14 @@ class EvidenceLog:
 
 
 class Diagnosis(BaseModel):
-    node: NodeName
-    peer: str | None = None
-    cause: Cause
-    summary: str = Field(description="one sentence for the on-call engineer")
+    # Field ORDER matters: the LLM writes JSON in schema order. With `node` first it picked the
+    # router where the alert fired before reasoning (bench 2026-12-04: 4/5 fixtures blamed the
+    # spine). Reasoning first, conclusion last.
+    summary: str = Field(description="one sentence for the on-call engineer: what is broken and where")
     evidence: list[str] = Field(description="evidence IDs that support the cause, e.g. ['E2','E5']")
+    cause: Cause
+    node: NodeName = Field(description="router where the cause is: the node of the cited evidence")
+    peer: str | None = Field(None, description="interface on that router")
     confidence: float = Field(ge=0, le=1)
 
 

@@ -22,3 +22,16 @@ PROM_URL = os.getenv("PROM_URL", "http://localhost:9090")
 LOKI_URL = os.getenv("LOKI_URL", "http://localhost:3100")
 AM_URL = os.getenv("AM_URL", "http://localhost:9093")
 
+
+# LLM (ADR-012): any OpenAI-compatible server
+#   Ollama:        http://localhost:11434/v1
+#   llama-server:  http://localhost:8080/v1
+LLM_URL = os.getenv("LLM_URL", "http://localhost:11434/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
+# thinking models (qwen3.5): "none" turns hidden reasoning off; measured 2026-12-04:
+# "OK" took 5.8 s / 102 tokens with thinking, 0.3 s / 2 tokens without. "" = server default.
+LLM_REASONING = os.getenv("LLM_REASONING", "none")
+
+CHECKPOINTS = VAR / "checkpoints.sqlite"
+REPORTS = ROOT / "reports"
+BENCH = VAR / "bench.jsonl"
