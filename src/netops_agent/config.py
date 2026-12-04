@@ -6,6 +6,7 @@ LAB_NAME = "data_center"
 LAB_PREFIX = f"clab-{LAB_NAME}"
 
 LAB = ROOT / "lab"
+INVENTORY = LAB / "inventory"
 TOPOLOGY = LAB / "topology.clab.yml"
 NORNIR_CONFIG = LAB / "nornir.yml"
 TEMPLATES = LAB / "templates"
