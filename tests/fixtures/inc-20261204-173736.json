@@ -1,0 +1,93 @@
+{
+  "scope": {
+    "alerts": [
+      "BGPSessionFlapping node=spine1 peer=eth2 severity=warning"
+    ],
+    "nodes": [
+      "leaf2",
+      "spine1"
+    ],
+    "links": [
+      [
+        [
+          "leaf2",
+          "eth1"
+        ],
+        [
+          "spine1",
+          "eth2"
+        ]
+      ]
+    ]
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_interface",
+      "args": {
+        "node": "leaf2",
+        "interface": "eth1"
+      },
+      "ok": true,
+      "summary": "leaf2 eth1: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1796402256.6148002
+    },
+    {
+      "id": "E2",
+      "tool": "get_interface",
+      "args": {
+        "node": "spine1",
+        "interface": "eth2"
+      },
+      "ok": true,
+      "summary": "spine1 eth2: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1796402256.6502755
+    },
+    {
+      "id": "E3",
+      "tool": "diff_intended",
+      "args": {
+        "node": "leaf2"
+      },
+      "ok": true,
+      "summary": "leaf2: running config differs from Git: + router bgp 65012 / neighbor eth1 interface remote-as external",
+      "data": {
+        "clean": false,
+        "changes": [
+          "+ router bgp 65012 / neighbor eth1 interface remote-as external"
+        ]
+      },
+      "ts": 1796402256.801827
+    }
+  ],
+  "expected": {
+    "summary": "leaf2 running config differs from Git: ['+ router bgp 65012 / neighbor eth1 interface remote-as external']",
+    "evidence": [
+      "E3"
+    ],
+    "cause": "config_drift",
+    "node": "leaf2",
+    "peer": "eth1",
+    "confidence": 1.0
+  }
+}

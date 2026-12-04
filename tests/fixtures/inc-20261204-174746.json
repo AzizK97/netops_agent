@@ -1,0 +1,142 @@
+{
+  "scope": {
+    "alerts": [
+      "BGPSessionDown node=leaf3 peer=eth1 severity=critical"
+    ],
+    "nodes": [
+      "leaf3",
+      "spine1"
+    ],
+    "links": [
+      [
+        [
+          "leaf3",
+          "eth1"
+        ],
+        [
+          "spine1",
+          "eth3"
+        ]
+      ]
+    ]
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_interface",
+      "args": {
+        "node": "leaf3",
+        "interface": "eth1"
+      },
+      "ok": true,
+      "summary": "leaf3 eth1: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1796402866.8258445
+    },
+    {
+      "id": "E2",
+      "tool": "get_interface",
+      "args": {
+        "node": "spine1",
+        "interface": "eth3"
+      },
+      "ok": true,
+      "summary": "spine1 eth3: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1796402866.8617854
+    },
+    {
+      "id": "E3",
+      "tool": "diff_intended",
+      "args": {
+        "node": "leaf3"
+      },
+      "ok": true,
+      "summary": "leaf3: running config matches Git (no drift)",
+      "data": {
+        "clean": true,
+        "changes": []
+      },
+      "ts": 1796402867.0126708
+    },
+    {
+      "id": "E4",
+      "tool": "diff_intended",
+      "args": {
+        "node": "spine1"
+      },
+      "ok": true,
+      "summary": "spine1: running config matches Git (no drift)",
+      "data": {
+        "clean": true,
+        "changes": []
+      },
+      "ts": 1796402867.1717944
+    },
+    {
+      "id": "E5",
+      "tool": "get_packet_filters",
+      "args": {
+        "node": "leaf3"
+      },
+      "ok": true,
+      "summary": "leaf3: 2 INPUT filter rules, touching BGP (179): ip6tables -A INPUT -i eth1 -p tcp -m tcp --sport 179 -j DROP | ip6tables -A INPUT -i eth1 -p tcp -m tcp --dport 179 -j DROP",
+      "data": {
+        "rules": [
+          "ip6tables -A INPUT -i eth1 -p tcp -m tcp --sport 179 -j DROP",
+          "ip6tables -A INPUT -i eth1 -p tcp -m tcp --dport 179 -j DROP"
+        ],
+        "bgp_rules": [
+          "ip6tables -A INPUT -i eth1 -p tcp -m tcp --sport 179 -j DROP",
+          "ip6tables -A INPUT -i eth1 -p tcp -m tcp --dport 179 -j DROP"
+        ]
+      },
+      "ts": 1796402867.2457988
+    },
+    {
+      "id": "E6",
+      "tool": "query_logs",
+      "args": {
+        "node": "leaf3",
+        "match": "NOTIFICATION",
+        "minutes": 15
+      },
+      "ok": true,
+      "summary": "1 NOTIFICATION log lines on leaf3 in the last 15 min",
+      "data": [
+        "2026/12/04 16:47:21.202 BGP: [HZN6M-XRM1G] %NOTIFICATION: sent to neighbor eth1 4/0 (Hold Timer Expired) 0 bytes"
+      ],
+      "ts": 1796402867.2600248
+    }
+  ],
+  "expected": {
+    "summary": "config is clean, BGP transport blocked on leaf3",
+    "evidence": [
+      "E5",
+      "E6",
+      "E3"
+    ],
+    "cause": "transport_blocked",
+    "node": "leaf3",
+    "peer": "eth1",
+    "confidence": 0.9
+  }
+}
