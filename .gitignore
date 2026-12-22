@@ -6,3 +6,4 @@ lab/clab-data_center/
 var/
 observability/alertmanager/secrets/
 .pytest_cache/
+.env

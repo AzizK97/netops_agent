@@ -5,6 +5,7 @@ from langgraph.types import Command
 from netops_agent.agent.graph import graph
 from netops_agent.incident.runbook import new_incident_id
 from netops_agent.incident.triage import fabric_alerts
+from netops_agent.agent.tracing import setup
 
 
 def _cfg(inc):
@@ -30,6 +31,7 @@ def show_box(p: dict) -> None:
 
 
 def run(alerts=None, auto_approve=False) -> str:
+    setup()
     alerts = alerts if alerts is not None else fabric_alerts()
     if not alerts:
         print("no fabric alerts firing")
@@ -45,6 +47,7 @@ def run(alerts=None, auto_approve=False) -> str:
 
 
 def resume(inc: str, decision: str, reason: str = "", by: str | None = None) -> None:
+    setup()
     if not pending(inc):
         raise SystemExit(f"{inc} is not waiting for approval")
     graph().invoke(Command(resume={"decision": decision, "by": by or getpass.getuser(),

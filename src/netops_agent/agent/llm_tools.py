@@ -2,10 +2,13 @@
 There is no write tool here: restore_intended is never bound to the model (ADR-002)."""
 from typing import Literal
 
+from opentelemetry import trace
 from pydantic import BaseModel, Field, ValidationError
 
 from netops_agent.incident import tools
 from netops_agent.incident.models import Evidence, NodeName
+
+_tracer = trace.get_tracer("netops_agent.tools")  # no-op unless tracing.setup() ran
 
 Port = Literal["eth1", "eth2", "eth3", "eth4"]
 
@@ -71,6 +74,9 @@ def execute(name: str, args: dict) -> Evidence:
         return Evidence(tool=name, args=args, ok=False,
                         summary=f"invalid arguments: {e.errors()[0]['msg']}")
     try:
-        return DISPATCH[cls](**parsed.model_dump())
+        with _tracer.start_as_current_span(f"tool.{name}", attributes={"tool.args": str(parsed.model_dump())}) as span:
+            ev = DISPATCH[cls](**parsed.model_dump())
+            span.set_attribute("tool.ok", ev.ok)
+            return ev
     except Exception as e:  # device/HTTP errors become evidence, never crash the graph
         return Evidence(tool=name, args=args, ok=False, summary=f"{type(e).__name__}: {e}"[:300])

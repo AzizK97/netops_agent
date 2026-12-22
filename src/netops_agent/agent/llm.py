@@ -5,7 +5,7 @@ from functools import cache
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_openai import ChatOpenAI
 
-from netops_agent.config import LLM_MODEL, LLM_REASONING, LLM_URL
+from netops_agent.config import LLM_API_KEY, LLM_MODEL, LLM_REASONING, LLM_URL
 from netops_agent.events import log_event
 
 
@@ -35,5 +35,5 @@ class LLMTimer(BaseCallbackHandler):
 @cache
 def chat(model: str = LLM_MODEL, url: str = LLM_URL, reasoning: str = LLM_REASONING) -> ChatOpenAI:
     extra = {"reasoning_effort": reasoning} if reasoning else {}
-    return ChatOpenAI(base_url=url, model=model, api_key="local", temperature=0,
+    return ChatOpenAI(base_url=url, model=model, api_key=LLM_API_KEY, temperature=0,
                       timeout=300, max_retries=1, callbacks=[LLMTimer()], **extra)

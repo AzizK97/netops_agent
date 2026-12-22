@@ -1,7 +1,12 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parents[2]
+# machine-specific settings (LLM endpoint, keys) live in the gitignored .env;
+# real environment variables still win over it
+load_dotenv(ROOT / ".env")
 LAB_NAME = "data_center"
 LAB_PREFIX = f"clab-{LAB_NAME}"
 
@@ -26,7 +31,9 @@ AM_URL = os.getenv("AM_URL", "http://localhost:9093")
 # LLM (ADR-012): any OpenAI-compatible server
 #   Ollama:        http://localhost:11434/v1
 #   llama-server:  http://localhost:8080/v1
+#   Colab via ngrok: https://<name>.ngrok-free.dev/v1  (set in .env, see .env.example)
 LLM_URL = os.getenv("LLM_URL", "http://localhost:11434/v1")
+LLM_API_KEY = os.getenv("LLM_API_KEY", "local")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
 # thinking models (qwen3.5): "none" turns hidden reasoning off; measured 2026-12-04:
 # "OK" took 5.8 s / 102 tokens with thinking, 0.3 s / 2 tokens without. "" = server default.
