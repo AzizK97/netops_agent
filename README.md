@@ -62,7 +62,7 @@ Each leaf uses `eth1` → spine1 and `eth2` → spine2. Spines use `eth1..eth4` 
 
 | Nodes            | Image                          |
 |------------------|--------------------------------|
-| spines, leaves   | `quay.io/frrouting/frr:10.7.1` |
+| spines, leaves   | `netops-frr:10.7.1` (built locally from `lab/Dockerfile.frr`: `quay.io/frrouting/frr:10.7.1` + tcpdump, iptables, ip6tables) |
 | hosts            | `alpine:latest`                |
 
 Observability images are pinned in `observability/compose.yml`: Prometheus v3.15.0, Alertmanager v0.34.1, Loki 3.7.8, Alloy v1.21.0, Grafana 13.2.4. The exporters run as binaries inside the routers: `frr_exporter` 1.12.0 and `node_exporter` 1.12.1 (versions set in the `Makefile`).
@@ -134,7 +134,7 @@ Everything that defines the network lives in `lab/`, the code lives in the `neto
 Notes:
 - containerlab needs root. Either run it with `sudo` (`make deploy CLAB="sudo clab"`) or add your user to the `clab_admins` group.
 - Your user must be able to run `docker exec` (be in the `docker` group). `make bgp`, `make test` and every `netops` command that touches a router depend on it.
-- The containers run `apk add` at startup (tcpdump on every router, iptables/ip6tables on the leaves), so the routers need internet access on deploy.
+- `make deploy` / `make redeploy` first build the router image `netops-frr:10.7.1` (`make image`), which bakes in tcpdump, iptables and ip6tables. The build needs internet once; deploys don't. (Installing them with `apk add` at deploy time used to hang on hosts without IPv6 internet: musl prefers the containers' IPv6 default route, the packets are dropped, and `apk` waits forever.)
 - The first `make deploy` downloads the exporter binaries from GitHub with `curl`.
 - The observability stack uses [Docker Compose v2](https://docs.docker.com/compose/) (`docker compose`) and publishes ports 3000, 3100, 9090, 9093 and 12345 on the host, so those must be free.
 - Alertmanager sends notifications to Slack. Put an [incoming webhook](https://api.slack.com/messaging/webhooks) URL in `observability/alertmanager/secrets/slack_webhook` (git-ignored). Without it, alerts still show up in Alertmanager and Grafana, but no messages are sent.

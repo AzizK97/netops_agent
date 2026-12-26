@@ -36,3 +36,7 @@ def test_link_down_needs_interface_not_up():
 
 def test_low_confidence():
     assert validate_diagnosis(d(confidence=0.5), EV)
+
+def test_unknown_while_citing_a_dirty_diff():   # inc-20261222-181138: E8 not clean, model said unknown
+    assert validate_diagnosis(d(cause="unknown", node="spine2", evidence=["E1"], confidence=0.6), EV)
+    assert validate_diagnosis(d(cause="unknown", node="spine1", evidence=["E2"], confidence=0.6), EV) == []

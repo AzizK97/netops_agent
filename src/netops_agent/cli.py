@@ -66,8 +66,10 @@ def main() -> None:
                 if not targets:
                     raise SystemExit("no open fault in var/events.jsonl")
                 for f_ in targets:
-                    faults.clear(f_["variant"], f_["node"], f_["peer"])
-                    print(f"[fault] cleared {f_['variant']} on {f_['node']} {f_['peer']}")
+                    e = faults.clear(f_["variant"], f_["node"], f_["peer"])
+                    what = ("already fixed on the device (agent/runbook?), log entry closed"
+                            if e.get("already_fixed") else "cleared")
+                    print(f"[fault] {f_['variant']} on {f_['node']} {f_['peer']}: {what}")
         case "mark":
             from netops_agent.events import log_event
             print(log_event(a.event, note=a.note))

@@ -103,8 +103,9 @@ def get_link_peer(node: str, interface: str) -> Evidence:
 
 def diff_intended(node: str) -> Evidence:
     d = drift.diff_intended(node)
-    summary = (f"{node}: running config matches Git (no drift)" if d.clean
-               else f"{node}: running config differs from Git: " + " | ".join(d.changes))
+    summary = (f"{node}: DiffIntended clean, running config matches Git (no drift)" if d.clean
+               else f"{node}: DiffIntended NOT clean, running config differs from Git (drift): "
+               + " | ".join(d.changes))
     return _ev("diff_intended", {"node": node}, summary, {"clean": d.clean, "changes": d.changes})
 
 

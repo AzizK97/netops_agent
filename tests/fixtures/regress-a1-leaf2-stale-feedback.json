@@ -1,0 +1,230 @@
+{
+  "scope": {
+    "alerts": [
+      "BGPSessionDown node=spine2 peer=eth2 severity=critical"
+    ],
+    "nodes": [
+      "leaf2",
+      "spine2"
+    ],
+    "links": [
+      [
+        [
+          "leaf2",
+          "eth2"
+        ],
+        [
+          "spine2",
+          "eth2"
+        ]
+      ]
+    ]
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_interface",
+      "args": {
+        "node": "leaf2",
+        "interface": "eth2"
+      },
+      "ok": true,
+      "summary": "leaf2 eth2: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1797959505.292063
+    },
+    {
+      "id": "E2",
+      "tool": "get_interface",
+      "args": {
+        "node": "spine2",
+        "interface": "eth2"
+      },
+      "ok": true,
+      "summary": "spine2 eth2: operstate=UP mtu=9500",
+      "data": {
+        "operstate": "UP",
+        "mtu": 9500,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ]
+      },
+      "ts": 1797959505.3348942
+    },
+    {
+      "id": "E3",
+      "tool": "get_bgp_neighbor",
+      "args": {
+        "node": "leaf2",
+        "peer": "eth2"
+      },
+      "ok": true,
+      "summary": "leaf2: no BGP neighbor configured on eth2",
+      "data": {
+        "configured": false
+      },
+      "ts": 1797959505.3852742
+    },
+    {
+      "id": "E4",
+      "tool": "get_bgp_neighbor",
+      "args": {
+        "node": "spine2",
+        "peer": "eth2"
+      },
+      "ok": true,
+      "summary": "spine2 eth2: bgpState=Active, remoteAs=65012, localAs=65000, hostname=leaf2, lastResetDueTo=BGP Notification received, lastResetCode=13, connectionsEstablished=1, connectionsDropped=1, lastErrorCodeSubcode=0603, lastNotificationReason=Cease/Peer De-configured, lastNotificationHardReset=True",
+      "data": {
+        "configured": true,
+        "bgpState": "Active",
+        "remoteAs": 65012,
+        "localAs": 65000,
+        "hostname": "leaf2",
+        "lastResetDueTo": "BGP Notification received",
+        "lastResetCode": 13,
+        "connectionsEstablished": 1,
+        "connectionsDropped": 1,
+        "lastErrorCodeSubcode": "0603",
+        "lastNotificationReason": "Cease/Peer De-configured",
+        "lastNotificationHardReset": true
+      },
+      "ts": 1797959505.4427567
+    },
+    {
+      "id": "E5",
+      "tool": "get_bgp_neighbors",
+      "args": {
+        "node": "leaf2"
+      },
+      "ok": true,
+      "summary": "leaf2 AS65012: eth1(spine1) remoteAs=65000 Established pfx=8. Fabric ports with NO BGP neighbor configured: eth2",
+      "data": {
+        "peers": {
+          "eth1": {
+            "hostname": "spine1",
+            "remoteAs": 65000,
+            "state": "Established",
+            "pfxRcd": 8
+          }
+        },
+        "expected": [
+          "eth1",
+          "eth2"
+        ],
+        "missing": [
+          "eth2"
+        ]
+      },
+      "ts": 1797959511.436827
+    },
+    {
+      "id": "E6",
+      "tool": "query_logs",
+      "args": {
+        "node": "leaf2",
+        "match": "NOTIFICATION",
+        "minutes": 15
+      },
+      "ok": true,
+      "summary": "1 NOTIFICATION log lines on leaf2 in the last 15 min",
+      "data": [
+        "2026/12/22 17:11:06.904 BGP: [HZN6M-XRM1G] %NOTIFICATION(Hard Reset): sent to neighbor eth2 6/3 (Cease/Peer De-configured) 0 bytes"
+      ],
+      "ts": 1797959511.4575195
+    },
+    {
+      "id": "E7",
+      "tool": "query_logs",
+      "args": {
+        "node": "spine2",
+        "match": "NOTIFICATION",
+        "minutes": 15
+      },
+      "ok": true,
+      "summary": "1 NOTIFICATION log lines on spine2 in the last 15 min",
+      "data": [
+        "2026/12/22 17:11:06.904 BGP: [HZN6M-XRM1G] %NOTIFICATION(Hard Reset): received from neighbor eth2 6/3 (Cease/Peer De-configured) 0 bytes"
+      ],
+      "ts": 1797959511.4731417
+    },
+    {
+      "id": "E8",
+      "tool": "diff_intended",
+      "args": {
+        "node": "leaf2"
+      },
+      "ok": true,
+      "summary": "leaf2: running config differs from Git: + router bgp 65012 / neighbor eth2 interface remote-as external",
+      "data": {
+        "clean": false,
+        "changes": [
+          "+ router bgp 65012 / neighbor eth2 interface remote-as external"
+        ]
+      },
+      "ts": 1797959526.8105166
+    },
+    {
+      "id": "E9",
+      "tool": "get_bgp_neighbors",
+      "args": {
+        "node": "spine2"
+      },
+      "ok": true,
+      "summary": "spine2 AS65000: eth1(leaf1) remoteAs=65011 Established pfx=3; eth2(leaf2) remoteAs=65012 Active pfx=0; eth3(leaf3) remoteAs=65013 Established pfx=3; eth4(leaf4) remoteAs=65014 Established pfx=3",
+      "data": {
+        "peers": {
+          "eth1": {
+            "hostname": "leaf1",
+            "remoteAs": 65011,
+            "state": "Established",
+            "pfxRcd": 3
+          },
+          "eth2": {
+            "hostname": "leaf2",
+            "remoteAs": 65012,
+            "state": "Active",
+            "pfxRcd": 0
+          },
+          "eth3": {
+            "hostname": "leaf3",
+            "remoteAs": 65013,
+            "state": "Established",
+            "pfxRcd": 3
+          },
+          "eth4": {
+            "hostname": "leaf4",
+            "remoteAs": 65014,
+            "state": "Established",
+            "pfxRcd": 3
+          }
+        },
+        "expected": [
+          "eth1",
+          "eth2",
+          "eth3",
+          "eth4"
+        ],
+        "missing": []
+      },
+      "ts": 1797959526.8752656
+    }
+  ],
+  "expected": {
+    "node": "leaf2",
+    "peer": "eth2",
+    "cause": "config_drift"
+  },
+  "note": "live A1 leaf2 eth2, 2026-12-22: E8 is the non-clean diff; with the stale rejection feedback in the diagnose prompt the model said unknown@spine2 (3/3), without it config_drift@leaf2 (3/3)"
+}

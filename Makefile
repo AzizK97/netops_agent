@@ -7,6 +7,7 @@ LOGS   := $(LABDIR)/logs
 PREFIX := clab-$(LAB)
 NODE   ?= leaf1
 OBS_COMPOSE := observability/compose.yml
+FRR_IMAGE   := netops-frr:10.7.1
 
 comma := ,
 empty :=
@@ -26,9 +27,10 @@ FRR_EXP_VER  := 1.12.0
 NODE_EXP_VER := 1.12.1
 
 .DEFAULT_GOAL := help
-.PHONY: help deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs fault-bgp fault-blind fault-clear mark unit watch verify timeline runbook agent approve reject bench eval
+.PHONY: help image deploy destroy redeploy test all inspect graph bgp routes vtysh shell logs edgeshark-up edgeshark-down clean render diff push exporters targets obs-up obs-down logdirs fault-bgp fault-blind fault-clear mark unit watch verify timeline runbook agent approve reject bench eval
 
 help:
+	@echo "make image          build the FRR router image (tcpdump, iptables baked in)"
 	@echo "make deploy         deploy the lab"
 	@echo "make destroy        destroy the lab"
 	@echo "make redeploy       deploy --reconfigure"
@@ -60,13 +62,16 @@ help:
 	@echo "make verify NODES=leaf2,spine1  check BGP, alerts, drift, reachability"
 	@echo "make timeline       MTTD / MTTR per run"
 
-deploy: exporters logdirs
+image:
+	docker build --network host -t $(FRR_IMAGE) - < $(LABDIR)/Dockerfile.frr
+
+deploy: image exporters logdirs
 	$(CLAB) deploy -t $(TOPO)
 
 destroy: obs-down
 	$(CLAB) destroy -t $(TOPO)
 
-redeploy: exporters logdirs
+redeploy: image exporters logdirs
 	$(CLAB) deploy -t $(TOPO) --reconfigure
 
 test:

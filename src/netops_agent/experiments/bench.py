@@ -26,6 +26,8 @@ def one_try(fx: dict, model: str, url: str) -> dict:
 
 
 def bench(model: str, url: str, k: int = 3) -> dict:
+    from netops_agent.agent.tracing import setup
+    setup()  # no-op unless TRACING=1; one trace per diagnose_from() call
     fixtures, tries, passed = load_fixtures(), [], 0
     print(f"== {model} @ {url}, {len(fixtures)} fixtures x {k}")
     for name, fx in fixtures:

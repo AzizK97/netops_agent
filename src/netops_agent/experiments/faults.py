@@ -55,8 +55,21 @@ def inject(variant: str, node: str, peer: str = "eth1", mode: str = "manual") ->
             run(node, ["ip6tables", "-I", *rule])
     return event
 
+def still_present(variant: str, node: str, peer: str) -> bool:
+    """Ask the device, not the event log: the agent, the runbook or a human may have fixed it."""
+    if variant == "B":
+        rules = run(node, ["ip6tables", "-S", "INPUT"])          # raises if the container is down
+        return any(f"-i {peer} " in l and " 179 " in l + " " and "-j DROP" in l
+                   for l in rules.splitlines())
+    return not diff_intended(node).clean                        # A1/A2 are config drift
+
+
 def clear(variant: str, node: str, peer: str = "eth1") -> dict:
     _check(variant, node, peer)
+    if not still_present(variant, node, peer):
+        # fixed by someone else (agent apply, runbook, vtysh): nothing to undo, only close the log entry
+        return log_event("fault_cleared", scenario="bgp", variant=variant, node=node, peer=peer,
+                         already_fixed=True)
     if variant == "B":
         for rule in _b_rules(peer):
             run(node, ["ip6tables", "-D", *rule], check=False)  # already gone is fine
