@@ -6,7 +6,7 @@ from langgraph.types import interrupt
 from netops_agent.agent.llm import chat
 from netops_agent.agent.llm_tools import LLM_TOOLS, execute
 from netops_agent.agent.prompts import (SYSTEM_DIAGNOSE, SYSTEM_EVIDENCE, SYSTEM_PROPOSE, brief,
-                                        render_evidence)
+                                        diagnose_brief, render_evidence)
 from netops_agent.config import LLM_MODEL, LLM_URL
 from netops_agent.events import audit, log_event
 from netops_agent.fabric.automation import render
@@ -36,9 +36,22 @@ def triage(state):
             "timeline": [_ev(state, "incident_opened", nodes=scope["nodes"])]}
 
 
+def _seed(state) -> list[dict]:
+    """First pass only: code runs DiffIntended on every router in scope, so config drift is never
+    missed because the model skipped it (inc-20261222-181138). Read-only, outside the LLM budget."""
+    seeded = []
+    for node in state["scope"]["nodes"]:
+        e = execute("DiffIntended", {"node": node}).model_dump()
+        e["id"] = f"E{len(seeded) + 1}"
+        seeded.append(e)
+        _say(state, f"  {e['id']} DiffIntended({{'node': '{node}'}}) [seeded] -> {e['summary'][:100]}")
+    return seeded
+
+
 def gather_evidence(state):
     llm = chat().bind_tools(LLM_TOOLS)
-    have = state.get("evidence", [])
+    seeded = [] if state.get("evidence") else _seed(state)
+    have = [*state.get("evidence", []), *seeded]
     msgs = [SystemMessage(SYSTEM_EVIDENCE),
             HumanMessage(brief(state["scope"], have, state.get("feedback", [])))]
     new: list[dict] = []
@@ -65,7 +78,8 @@ def gather_evidence(state):
         if done:
             _say(state, "evidence: model called Done")
             break
-    return {"evidence": new, "timeline": [_ev(state, "evidence_gathered", calls=len(new))]}
+    return {"evidence": [*seeded, *new],
+            "timeline": [_ev(state, "evidence_gathered", calls=len(new), seeded=len(seeded))]}
 
 
 def validate_diagnosis(d: Diagnosis, evidence: list[dict]) -> list[str]:
@@ -82,6 +96,10 @@ def validate_diagnosis(d: Diagnosis, evidence: list[dict]) -> list[str]:
         problems.append(f"link_down on {d.node} needs a cited get_interface on {d.node} that is not UP")
     if d.cause == "transport_blocked" and not any(e["tool"] == "diff_intended" and e["data"]["clean"] for e in cited):
         problems.append("transport_blocked needs a cited clean diff_intended (config ruled out)")
+    dirty = [e["args"].get("node") for e in cited if e["tool"] == "diff_intended" and not e["data"]["clean"]]
+    if d.cause == "unknown" and dirty:
+        problems.append(f"cause unknown, but the cited diff_intended on {', '.join(dirty)} is NOT clean "
+                        "(config drift): re-read it")
     if d.cause != "unknown" and d.confidence < MIN_CONFIDENCE:
         problems.append(f"confidence {d.confidence} is below {MIN_CONFIDENCE}")
     return problems
@@ -91,11 +109,14 @@ def diagnose_from(scope, evidence, feedback, model=None, url=None):
     """Shared by the graph node and the offline benchmark."""
     llm = chat(model or LLM_MODEL, url or LLM_URL).with_structured_output(
         Diagnosis, method="json_schema")
-    d = llm.invoke([SystemMessage(SYSTEM_DIAGNOSE), HumanMessage(brief(scope, evidence, feedback))])
+    d = llm.invoke([SystemMessage(SYSTEM_DIAGNOSE), HumanMessage(diagnose_brief(scope, evidence, feedback))])
     return d.model_dump(), validate_diagnosis(d, evidence)
 
 
 def diagnose(state):
+    # the last check's problems go in as a neutral citation checklist (diagnose_brief), never as
+    # "your diagnosis was rejected... gather evidence": that wording flipped a right config_drift
+    # into unknown (inc-20261222-181138)
     d, problems = diagnose_from(state["scope"], state.get("evidence", []), state.get("feedback", []))
     loops = state.get("loops", 0) + 1
     if problems:
