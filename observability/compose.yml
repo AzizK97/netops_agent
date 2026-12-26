@@ -8,6 +8,7 @@ volumes:
   prom-data: {}
   loki-data: {}
   grafana-data: {}
+  phoenix-data: {}
 
 services:
   prometheus:
@@ -56,3 +57,12 @@ services:
       - grafana-data:/var/lib/grafana
     ports: ["3000:3000"]
     networks: [clab]
+
+  phoenix:  # agent traces (OTLP/HTTP on :6006/v1/traces) + UI on http://localhost:6006
+    image: arizephoenix/phoenix:version-23.2.0
+    ports: ["127.0.0.1:6006:6006"]   # loopback only: auth is off, so keep it off the LAN
+    environment:
+      PHOENIX_WORKING_DIR: /data
+      PHOENIX_ENABLE_AUTH: "false"   # on by default since v23; a local lab needs no login/API key
+    volumes: [phoenix-data:/data]
+

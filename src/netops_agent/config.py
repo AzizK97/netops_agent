@@ -39,6 +39,11 @@ LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
 # "OK" took 5.8 s / 102 tokens with thinking, 0.3 s / 2 tokens without. "" = server default.
 LLM_REASONING = os.getenv("LLM_REASONING", "none")
 
+# OpenTelemetry traces -> Phoenix (observability/compose.yml). Opt-in: off unless TRACING=1,
+# so a clone without Phoenix running doesn't try to export every span to a dead endpoint.
+TRACING = os.getenv("TRACING", "0") == "1"
+TRACING_URL = os.getenv("TRACING_URL", "http://localhost:6006/v1/traces")
+
 CHECKPOINTS = VAR / "checkpoints.sqlite"
 REPORTS = ROOT / "reports"
 BENCH = VAR / "bench.jsonl"
