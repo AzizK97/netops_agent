@@ -44,6 +44,16 @@ LLM_REASONING = os.getenv("LLM_REASONING", "none")
 TRACING = os.getenv("TRACING", "0") == "1"
 TRACING_URL = os.getenv("TRACING_URL", "http://localhost:6006/v1/traces")
 
+# Slack approval (ADR-014). Off while SLACK_BOT_TOKEN is empty, so CI and the CLI-only path
+# (make approve / make reject) keep working without any Slack setup.
+SLACK_BOT_TOKEN = os.getenv("SLACK_BOT_TOKEN", "")      # xoxb-: posts and updates messages
+SLACK_APP_TOKEN = os.getenv("SLACK_APP_TOKEN", "")      # xapp-: Socket Mode connection (S3)
+SLACK_CHANNEL = os.getenv("SLACK_CHANNEL", "")
+# member IDs allowed to approve; empty means nobody can approve from Slack, never everybody
+SLACK_APPROVERS = {u.strip() for u in os.getenv("SLACK_APPROVERS", "").split(",") if u.strip()}
+APPROVAL_TTL_MIN = int(os.getenv("APPROVAL_TTL_MIN", "10"))
+SLACK_ENABLED = bool(SLACK_BOT_TOKEN)
+
 CHECKPOINTS = VAR / "checkpoints.sqlite"
 REPORTS = ROOT / "reports"
 BENCH = VAR / "bench.jsonl"

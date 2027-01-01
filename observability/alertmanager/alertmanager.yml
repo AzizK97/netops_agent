@@ -15,6 +15,8 @@ inhibit_rules:
 receivers:
   - name: slack
     slack_configs:
-      - api_url_file: /etc/alertmanager/secrets/slack_webhook
+      - app_token_file: /etc/alertmanager/secrets/slack_bot_token
+        app_url: https://slack.com/api/chat.postMessage
+        channel: "C0CGZ8YH88Y" 
         send_resolved: true
         text: "{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}"

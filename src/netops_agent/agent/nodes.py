@@ -160,7 +160,8 @@ def human_approval(state):
     decision = interrupt({"incident": state["incident_id"], "diagnosis": state["diagnosis"],
                           "evidence": [e for e in state["evidence"]
                                        if e["id"] in state["diagnosis"]["evidence"]],
-                          "proposal": state["proposal"], "changes": state["policy"]["changes"]})
+                          "proposal": state["proposal"], "changes": state["policy"]["changes"],
+                          "diff_sha": state["policy"]["diff_sha"]})
     audit("approval", incident=state["incident_id"], diff_sha=state["policy"]["diff_sha"], **decision)
     _say(state, f"approval: {decision['decision']} by {decision['by']}")
     return {"approval": {**decision, "ts": time.time()},
