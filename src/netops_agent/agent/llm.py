@@ -4,6 +4,7 @@ from functools import cache
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_openai import ChatOpenAI
+from openai import Timeout
 
 from netops_agent.config import LLM_API_KEY, LLM_MODEL, LLM_REASONING, LLM_URL
 from netops_agent.events import log_event
@@ -32,8 +33,14 @@ class LLMTimer(BaseCallbackHandler):
                   seconds=round(time.time() - t0, 2), error=str(error)[:200])
 
 
+# Generating can take minutes on a 4B model, but connecting should take milliseconds. A short
+# connect timeout turns an unreachable endpoint (dead tunnel, IPv6 black hole) into a fast, clear
+# error instead of a call that looks like a slow model.
+TIMEOUT = Timeout(300, connect=10)
+
+
 @cache
 def chat(model: str = LLM_MODEL, url: str = LLM_URL, reasoning: str = LLM_REASONING) -> ChatOpenAI:
     extra = {"reasoning_effort": reasoning} if reasoning else {}
     return ChatOpenAI(base_url=url, model=model, api_key=LLM_API_KEY, temperature=0,
-                      timeout=300, max_retries=1, callbacks=[LLMTimer()], **extra)
+                      timeout=TIMEOUT, max_retries=1, callbacks=[LLMTimer()], **extra)
